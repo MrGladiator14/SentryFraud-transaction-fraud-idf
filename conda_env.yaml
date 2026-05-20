@@ -1,0 +1,17 @@
+name: fraud-classification-env
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+    - azureml-ai-monitoring
+    - azureml-defaults
+    - joblib
+    - pandas
+    - scikit-learn==1.5.1
+    - xgboost==1.5.2
+    - azureml-automl-runtime
+    - azureml-core
+    - setuptools<70

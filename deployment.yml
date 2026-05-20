@@ -1,0 +1,19 @@
+$schema: https://azuremlschemas.azureedge.net/latest/managedOnlineDeployment.schema.json
+name: fraud-id-v2
+endpoint_name: ml1-fvzcm
+model: azureml:fraud-identification:2
+environment: azureml:fraud-classification-env:2
+code_configuration:
+  code: ./src
+  scoring_script: score.py
+instance_type: Standard_DS1_v2
+instance_count: 1
+app_insights_enabled: true
+data_collector:
+  sampling_rate: 1.0
+  rolling_rate: Hour
+  collections:
+    model_inputs:
+      enabled: 'True'
+    model_outputs:
+      enabled: 'True'

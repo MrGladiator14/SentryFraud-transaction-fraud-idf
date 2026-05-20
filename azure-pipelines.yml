@@ -1,0 +1,122 @@
+# Azure DevOps CI/CD Pipeline for Fraud Classification Model Deployment
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  # Azure resource details
+  azureServiceConnection: 'AzureServiceConnection'  # Name of your Azure RM Service Connection in DevOps
+  resourceGroup: 'IITGN-4'
+  workspaceName: 'ML1'
+  endpointName: 'ml1-fvzcm'
+  deploymentName: 'fraud-id-v2'
+
+stages:
+- stage: TestAndValidate
+  displayName: 'Local Validation Stage'
+  jobs:
+  - job: TestLocally
+    displayName: 'Test Model Load and Score locally'
+    steps:
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '3.10'
+      displayName: 'Use Python 3.10'
+
+    - script: |
+        python -m pip install --upgrade pip
+        pip install uv
+        uv venv
+        . .venv/bin/activate
+        uv pip install -r fraud-classification_/requirements.txt
+        uv pip install setuptools<70 pandas joblib scikit-learn==1.5.1 xgboost==1.5.2
+      displayName: 'Create Virtualenv and Install Dependencies'
+
+    - script: |
+        . .venv/bin/activate
+        python src/local_test.py
+      displayName: 'Run Local Validation Tests'
+
+- stage: DeployToAzureML
+  displayName: 'Deploy to Azure ML Stage'
+  dependsOn: TestAndValidate
+  condition: succeeded()
+  jobs:
+  - job: DeployOnlineEndpoint
+    displayName: 'Deploy Model to Online Endpoint'
+    steps:
+    # 1. Install Azure CLI ML extension
+    - task: AzureCLI@2
+      displayName: 'Install Azure ML Extension'
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          az extension add -n ml -y
+
+    # 2. Register new model version
+    - task: AzureCLI@2
+      displayName: 'Register Model Version 2'
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          az ml model create --file model.yml -g $(resourceGroup) -w $(workspaceName)
+
+    # 3. Register custom environment
+    - task: AzureCLI@2
+      displayName: 'Register Custom Environment Version 2'
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          az ml environment create --file environment.yml -g $(resourceGroup) -w $(workspaceName)
+
+    # 4. Deploy or update online deployment on existing endpoint with all-traffic routed to it
+    - task: AzureCLI@2
+      displayName: 'Create Managed Online Deployment'
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          # Create or update deployment and route all traffic to it
+          az ml online-deployment create --file deployment.yml -g $(resourceGroup) -w $(workspaceName) --all-traffic
+
+    # 5. Verify the deployed model is responding correctly
+    - task: AzureCLI@2
+      displayName: 'Verify and Test Endpoint'
+      inputs:
+        azureSubscription: '$(azureServiceConnection)'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          # Generate a sample request file
+          cat <<EOF > sample_req.json
+          {
+            "data": [
+              {
+                "Transaction_ID": "TXN_100000",
+                "User_ID": "USR_1102",
+                "Transaction_Amount": 40.1,
+                "Transaction_Hour": 17,
+                "Device_Type": "Mobile_App",
+                "Location_Match": true,
+                "Login_Attempts": 1,
+                "Account_Age_Days": 26,
+                "Merchant_Category": "Retail"
+              }
+            ]
+          }
+          EOF
+          
+          # Score the endpoint using CLI
+          echo "Scoring endpoint $(endpointName) with deployment $(deploymentName)..."
+          az ml online-endpoint invoke --name $(endpointName) --request-file sample_req.json -g $(resourceGroup) -w $(workspaceName)

@@ -1,0 +1,6 @@
+$schema: https://azuremlschemas.azureedge.net/latest/environment.schema.json
+name: fraud-classification-env
+version: 2
+image: mcr.microsoft.com/azureml/curated/sklearn-1.5:45
+conda_file: ./conda_env.yaml
+description: "Conda environment for fraud classification deployment with data collectors."

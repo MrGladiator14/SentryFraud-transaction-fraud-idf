@@ -1,0 +1,15 @@
+{
+  "data": [
+    {
+      "Transaction_ID": "TXN_100000",
+      "User_ID": "USR_1102",
+      "Transaction_Amount": 40.1,
+      "Transaction_Hour": 17,
+      "Device_Type": "Mobile_App",
+      "Location_Match": true,
+      "Login_Attempts": 1,
+      "Account_Age_Days": 26,
+      "Merchant_Category": "Retail"
+    }
+  ]
+}

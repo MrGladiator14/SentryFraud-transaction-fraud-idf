@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SentryFraud • AI Transaction Risk Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+</head>
+<body>
+    <div class="background-grid"></div>
+    <div class="glow-orb" id="orb-1"></div>
+    <div class="glow-orb" id="orb-2"></div>
+
+    <main class="app-container">
+        <header class="app-header">
+            <div class="logo-area">
+                <span class="logo-icon">🛡️</span>
+                <div class="logo-text">
+                    <h1>SentryFraud</h1>
+                    <p>AI-Powered Transaction Risk Engine</p>
+                </div>
+            </div>
+            <div class="status-indicator">
+                <span class="status-pulse"></span>
+                <span class="status-label">Model Version 2.0 Live</span>
+            </div>
+        </header>
+
+        <!-- Configuration Panel (Collapsible) -->
+        <section class="glass-card config-section">
+            <div class="section-header" id="config-toggle">
+                <div class="header-title">
+                    <span class="header-icon">⚙️</span>
+                    <h3>Azure ML Online Endpoint Settings</h3>
+                </div>
+                <span class="chevron-icon">▼</span>
+            </div>
+            <div class="section-content" id="config-content">
+                <div class="form-grid">
+                    <div class="input-group full-width">
+                        <label for="endpoint-url">Scoring Endpoint URI</label>
+                        <input type="text" id="endpoint-url" value="https://ml1-fvzcm.uaenorth.inference.ml.azure.com/score" placeholder="https://..." autocomplete="off">
+                    </div>
+                    <div class="input-group full-width">
+                        <label for="endpoint-key">Primary Authentication Key</label>
+                        <div class="password-wrapper">
+                            <input type="password" id="endpoint-key" value="ByBg5dEffgOV08cjECLTdD4OUpTnaRjnw1gsPpMg0POWEqdRADKVJQQJ99CEAAAAAAAAAAAAAINFRAZMLB5Rj" placeholder="Azure ML Endpoint Key" autocomplete="off">
+                            <button type="button" class="btn-toggle-visibility" id="toggle-key-visibility">👁️</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="dashboard-grid">
+            <!-- Left Side: Interactive Feature Controls -->
+            <section class="glass-card input-section">
+                <div class="card-header">
+                    <div class="header-title">
+                        <span class="header-icon">📝</span>
+                        <h2>Transaction Features</h2>
+                    </div>
+                    <div class="templates-wrapper">
+                        <span class="template-label">Load Profile:</span>
+                        <button type="button" class="btn-template" data-profile="safe">✅ Safe</button>
+                        <button type="button" class="btn-template" data-profile="suspicious">⚠️ Suspicious</button>
+                        <button type="button" class="btn-template" data-profile="new-account">🆕 New Acc</button>
+                    </div>
+                </div>
+
+                <form id="scoring-form">
+                    <div class="form-section-title">Identity & Device Details</div>
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label for="transaction-id">Transaction ID</label>
+                            <input type="text" id="transaction-id" value="TXN_100000" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="user-id">User ID</label>
+                            <input type="text" id="user-id" value="USR_1102" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="device-type">Device Type</label>
+                            <select id="device-type" required>
+                                <option value="Mobile_App" selected>Mobile App</option>
+                                <option value="Web_Browser">Web Browser</option>
+                                <option value="Tablet">Tablet</option>
+                                <option value="Smart_Watch">Smart Watch</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="account-age">Account Age (Days)</label>
+                            <input type="number" id="account-age" value="26" min="0" required>
+                        </div>
+                    </div>
+
+                    <div class="form-section-title">Transaction Context</div>
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label for="transaction-amount">Amount ($)</label>
+                            <input type="number" id="transaction-amount" value="40.10" min="0.01" step="0.01" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="transaction-hour">Hour of Day (0-23)</label>
+                            <input type="number" id="transaction-hour" value="17" min="0" max="23" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="merchant-category">Merchant Category</label>
+                            <select id="merchant-category" required>
+                                <option value="Retail" selected>Retail</option>
+                                <option value="Entertainment">Entertainment</option>
+                                <option value="Electronics">Electronics</option>
+                                <option value="Travel">Travel</option>
+                                <option value="Crypto/Gaming">Crypto / Gaming</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label for="login-attempts">Failed Login Attempts</label>
+                            <input type="number" id="login-attempts" value="1" min="0" required>
+                        </div>
+                    </div>
+
+                    <div class="form-section-title">Verification Checks</div>
+                    <div class="checkbox-row">
+                        <div class="toggle-group">
+                            <label class="switch-container">
+                                <input type="checkbox" id="location-match" checked>
+                                <span class="slider-toggle"></span>
+                            </label>
+                            <div class="toggle-label-group">
+                                <span class="toggle-main-label">Location Match</span>
+                                <span class="toggle-sub-label">IP match with customer profile GPS coordinates</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="btn-submit-scoring">
+                        <span class="btn-spinner" id="submit-spinner"></span>
+                        <span class="btn-text">Analyze Risk Rating</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Right Side: Risk Visualization & Telemetry -->
+            <div class="right-column">
+                <!-- Result Gauge Card -->
+                <section class="glass-card result-card" id="result-card">
+                    <div class="card-header">
+                        <div class="header-title">
+                            <span class="header-icon">📊</span>
+                            <h2>Risk Analysis Report</h2>
+                        </div>
+                        <span class="badge" id="result-badge">Standby</span>
+                    </div>
+
+                    <div class="result-visualization">
+                        <div class="risk-gauge-container">
+                            <svg class="risk-gauge" viewBox="0 0 100 100">
+                                <circle class="gauge-bg" cx="50" cy="50" r="40"></circle>
+                                <circle class="gauge-fill" id="gauge-fill-element" cx="50" cy="50" r="40"></circle>
+                            </svg>
+                            <div class="gauge-overlay">
+                                <span class="gauge-percentage" id="risk-score-value">--</span>
+                                <span class="gauge-label">RISK RATING</span>
+                            </div>
+                        </div>
+
+                        <div class="verdict-wrapper">
+                            <h3 id="verdict-title">Ready for Analysis</h3>
+                            <p id="verdict-description">Enter transaction features on the left and click "Analyze Risk Rating" to trigger the Azure ML fraud classification model.</p>
+                        </div>
+                    </div>
+
+                    <div class="telemetry-bar">
+                        <div class="telemetry-item">
+                            <span class="tel-label">Latency</span>
+                            <span class="tel-val" id="tel-latency">-- ms</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="tel-label">Engine</span>
+                            <span class="tel-val" id="tel-engine">Azure ML v2</span>
+                        </div>
+                        <div class="telemetry-item">
+                            <span class="tel-label">Data Collector</span>
+                            <span class="tel-val text-green" id="tel-mdc">Active 🟢</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Technical Payload Inspector -->
+                <section class="glass-card inspector-card">
+                    <div class="inspector-tabs">
+                        <button class="tab-btn active" data-tab="json-payload">Request JSON</button>
+                        <button class="tab-btn" data-tab="json-response">Response Logs</button>
+                        <button class="tab-btn" data-tab="cli-commands">Developer CLI</button>
+                    </div>
+
+                    <div class="tab-content active" id="json-payload-tab">
+                        <pre><code class="language-json" id="payload-code-block">// Pending analysis...</code></pre>
+                        <button class="btn-copy-code" data-target="payload-code-block">Copy Payload</button>
+                    </div>
+
+                    <div class="tab-content" id="json-response-tab">
+                        <pre><code class="language-json" id="response-code-block">// Waiting for request invocation...</code></pre>
+                        <button class="btn-copy-code" data-target="response-code-block">Copy Logs</button>
+                    </div>
+
+                    <div class="tab-content" id="cli-commands-tab">
+                        <div class="cli-intro">
+                            <p>🔒 <strong>CORS Note:</strong> If your browser blocks direct fetch requests due to Azure ML CORS restrictions, execute this exact payload directly using curl or python in your terminal:</p>
+                        </div>
+                        <div class="cli-group">
+                            <span class="cli-label">Bash CURL Trigger</span>
+                            <pre><code class="language-bash" id="curl-code-block"># Enter payload inputs...</code></pre>
+                            <button class="btn-copy-code" data-target="curl-code-block">Copy Command</button>
+                        </div>
+                        <div class="cli-group">
+                            <span class="cli-label">Python Native Request</span>
+                            <pre><code class="language-python" id="python-code-block"># Enter payload inputs...</code></pre>
+                            <button class="btn-copy-code" data-target="python-code-block">Copy Code</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="app-footer">
+        <p>SentryFraud Management Suite • Secured with system-assigned identities, Model Data Collector (MDC) pipelines, & App Insights monitoring.</p>
+    </footer>
+
+    <script src="app.js"></script>
+</body>
+</html>

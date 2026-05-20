@@ -1,0 +1,88 @@
+================================================================================
+SUMMARY OF STEPS AND SUCCESSFUL BASH COMMANDS FOR FRAUD CLASSIFICATION DEPLOYMENT
+================================================================================
+
+This document summarizes the end-to-end steps, design decisions, and specific successful bash commands executed to deploy the MLflow fraud classification model onto Azure Machine Learning using basic CPU compute, with production data collection and Application Insights enabled.
+
+--------------------------------------------------------------------------------
+PART 1: PROJECT INITIALIZATION & SYSTEM ARCHITECTURE
+--------------------------------------------------------------------------------
+1. Git Configuration:
+   - Configured `.gitignore` to prevent tracking `.venv/`, local cache, and test outputs.
+   - Initialized a git repository in the workspace root directory.
+
+2. Python Environment Setup via uv:
+   - Initialized a virtual environment using python version 3.10.19.
+   - Installed baseline dependencies including AutoML runtimes, scikit-learn, joblib, and custom setuptools to allow seamless model unpickling.
+   - Downgraded setuptools to '<70' to prevent deprecation issues with `pkg_resources` utilized by subdependencies.
+
+--------------------------------------------------------------------------------
+PART 2: LOCAL SCORING & PIPELINE DEVELOPMENT
+--------------------------------------------------------------------------------
+1. Custom Scoring Script (`src/score.py`):
+   - Implemented dynamic path lookup for `model.pkl` supporting standard Azure ML paths and local paths.
+   - Embedded `azureml.ai.monitoring.Collector` to log input and output data payloads for data collection and drift telemetry in production.
+   - Added robust mock fallbacks for local test executions.
+   - Mapped categorical string features (e.g. `"Location_Match"` with value `"Yes"`/`"No"`) to booleans (`True`/`False`) matching the AutoML pipeline's expected signature.
+
+2. Local Validation Script (`src/local_test.py`):
+   - Loads and prepares samples from `transaction_risk_dataset.csv`.
+   - Generates JSON inference requests and validates output predictions locally prior to cloud deployment.
+
+--------------------------------------------------------------------------------
+PART 3: AZURE ML PROVISIONING & DEPLOYMENT MANIFESTS
+--------------------------------------------------------------------------------
+1. Manifest Files Developed:
+   - `model.yml`: Registers the `fraud-classification_` directory containing the model files under name `fraud-identification` (Version 2).
+   - `conda_env.yaml` / `environment.yml`: Specifies dependency requirements including scikit-learn, xgboost, and monitoring SDKs tied to curated base images.
+   - `deployment.yml`: Defines the Managed Online Deployment configurations on standard CPU compute (`Standard_DS1_v2`), enabling Model Data Collector payloads and App Insights tracking.
+   - `azure-pipelines.yml`: Establishes the automated CI/CD pipeline definition for Azure DevOps integration.
+
+--------------------------------------------------------------------------------
+PART 4: EXECUTED & SUCCESSFUL BASH COMMANDS
+--------------------------------------------------------------------------------
+
+Below is the chronological list of all successful commands executed during the project setup, testing, and deployment:
+
+# 1. Virtual Environment Setup
+uv venv --python 3.10
+.venv/bin/pip install scikit-learn==1.5.1 pandas joblib xgboost==1.5.2 azureml-automl-runtime azureml-core "setuptools<70"
+
+# 2. Local Validation Run
+.venv/bin/python src/local_test.py
+
+# 3. Model & Environment Registration in Azure ML
+az ml model create --file model.yml -g IITGN-4 -w ML1
+az ml environment create --file environment.yml -g IITGN-4 -w ML1
+
+# 4. Managed Online Deployment creation & routing traffic (100%)
+az ml online-deployment create --file deployment.yml -g IITGN-4 -w ML1 --all-traffic
+
+# 5. Review active endpoints & deployment details
+az ml online-endpoint list -g IITGN-4 -w ML1 -o table
+az ml online-deployment list --endpoint ml1-fvzcm -g IITGN-4 -w ML1 -o table
+az ml online-endpoint show --name ml1-fvzcm -g IITGN-4 -w ML1
+
+# 6. Test Endpoint via CLI Invoke
+az ml online-endpoint invoke --name ml1-fvzcm --request-file src/sample_request.json -g IITGN-4 -w ML1
+
+# 7. Get Endpoint Credentials & Test HTTP POST
+az ml online-endpoint get-credentials --name ml1-fvzcm -g IITGN-4 -w ML1
+
+# 8. Git Commit and Tracking
+git init
+git status
+git add src/ model.yml environment.yml conda_env.yaml deployment.yml azure-pipelines.yml
+git commit -m "Add custom scoring script, Azure ML deployment manifests, and DevOps pipeline"
+git status
+git log --oneline
+
+--------------------------------------------------------------------------------
+PART 5: ENDPOINT SPECIFICATIONS & VERIFICATION RESULTS
+--------------------------------------------------------------------------------
+- Deployment Endpoint: `https://ml1-fvzcm.uaenorth.inference.ml.azure.com/score`
+- Target Deployment Name: `fraud-id-v2`
+- Active Traffic Weight: 100%
+- Direct REST Invocation Status: Successful (HTTP Status 200)
+- Predictions Output: `{"predictions": ["non-risky"]}`
+================================================================================

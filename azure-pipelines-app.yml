@@ -1,0 +1,98 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  azureServiceConnection: 'AzureServiceConnection'
+  webAppName: 'sentryfraud-bryson'
+  nodeVersion: '24.x'
+  vmImage: 'ubuntu-latest'
+  # Needed only for the endpoint key injection step (Phase 7)
+  resourceGroup: 'IITGN-4'
+  mlWorkspace: 'ML1'
+  endpointName: 'ml1-fvzcm'
+  appServiceResourceGroup: 'IITGN-4'
+
+stages:
+  - stage: BuildNode
+    displayName: 'Build & Package Node.js Application'
+    jobs:
+      - job: Build
+        displayName: 'Build Job'
+        pool:
+          vmImage: $(vmImage)
+        steps:
+          - task: NodeTool@0
+            inputs:
+              versionSpec: $(nodeVersion)
+            displayName: 'Install Node.js'
+
+          - script: |
+              npm ci
+              npm run build --if-present
+            displayName: 'Install dependencies & build'
+
+          - task: ArchiveFiles@2
+            inputs:
+              rootFolderOrFile: '$(System.DefaultWorkingDirectory)'
+              includeRootFolder: false
+              archiveType: zip
+              archiveFile: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
+              replaceExistingArchive: true
+            displayName: 'Create zip package'
+
+          - publish: $(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip
+            artifact: node-drop
+            displayName: 'Publish artifact'
+
+  - stage: DeployNode
+    displayName: 'Deploy Node.js App to Azure App Service'
+    dependsOn: BuildNode
+    condition: succeeded()
+    jobs:
+      - deployment: Deploy
+        displayName: 'Deploy Job'
+        environment: 'production'
+        pool:
+          vmImage: 'ubuntu-latest'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: current
+                  artifact: node-drop
+                  displayName: 'Download packaged app'
+
+                - task: AzureWebApp@1
+                  displayName: 'Deploy to Azure App Service'
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    appType: 'webAppLinux'
+                    appName: $(webAppName)
+                    package: $(Pipeline.Workspace)/node-drop/$(Build.BuildId).zip
+                    runtimeStack: 'NODE|24-lts'
+                    startupCommand: 'npm start'
+                    appSettings: '-SCM_DO_BUILD_DURING_DEPLOYMENT false -WEBSITE_RUN_FROM_PACKAGE 1'
+                    
+                - task: AzureCLI@2
+                  displayName: 'Inject Azure ML endpoint key into App Service settings'
+                  inputs:
+                    azureSubscription: $(azureServiceConnection)
+                    scriptType: bash
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      az extension add -n ml -y
+                      KEY=$(az ml online-endpoint get-credentials \
+                        --name $(endpointName) \
+                        -g $(resourceGroup) \
+                        -w $(mlWorkspace) \
+                        --query primaryKey -o tsv | tr -d '\r\n')
+
+                      az webapp config appsettings set \
+                        -g $(appServiceResourceGroup) \
+                        -n $(webAppName) \
+                        --settings AZURE_ML_ENDPOINT_KEY="$KEY"

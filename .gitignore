@@ -24,7 +24,7 @@ share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-
+/node_modules
 # Virtual Environments
 .venv/
 venv/
@@ -34,8 +34,10 @@ env/
 # IDEs
 .vscode/
 .idea/
-
+summary/
 # CLI and Temp logs
 .antigravitycli/
 .azure/
 *.log
+node_modules/
+.env

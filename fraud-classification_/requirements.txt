@@ -1,5 +1,3 @@
---find-links https://pypi.python.org/simple/index.html
---extra-index-url https://pypi.python.org/simple
 adal==1.2.7
 annotated-types==0.7.0
 anyio==4.12.1

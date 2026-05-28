@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+    <link rel="icon" href="favicon.svg">
 </head>
 <body>
     <div class="background-grid"></div>
@@ -18,57 +18,30 @@
     <main class="app-container">
         <header class="app-header">
             <div class="logo-area">
-                <span class="logo-icon">🛡️</span>
+                <span class="logo-icon">⛊</span>
                 <div class="logo-text">
                     <h1>SentryFraud</h1>
                     <p>AI-Powered Transaction Risk Engine</p>
                 </div>
             </div>
-            <div class="status-indicator">
-                <span class="status-pulse"></span>
-                <span class="status-label">Model Version 2.0 Live</span>
-            </div>
+            <label class="switch-container" aria-label="Toggle Dark/Light mode">
+                <input type="checkbox" id="theme-toggle" />
+                <span class="slider-toggle"></span>
+            </label>
         </header>
 
-        <!-- Configuration Panel (Collapsible) -->
-        <section class="glass-card config-section">
-            <div class="section-header" id="config-toggle">
-                <div class="header-title">
-                    <span class="header-icon">⚙️</span>
-                    <h3>Azure ML Online Endpoint Settings</h3>
-                </div>
-                <span class="chevron-icon">▼</span>
-            </div>
-            <div class="section-content" id="config-content">
-                <div class="form-grid">
-                    <div class="input-group full-width">
-                        <label for="endpoint-url">Scoring Endpoint URI</label>
-                        <input type="text" id="endpoint-url" value="https://ml1-fvzcm.uaenorth.inference.ml.azure.com/score" placeholder="https://..." autocomplete="off">
-                    </div>
-                    <div class="input-group full-width">
-                        <label for="endpoint-key">Primary Authentication Key</label>
-                        <div class="password-wrapper">
-                            <input type="password" id="endpoint-key" value="ByBg5dEffgOV08cjECLTdD4OUpTnaRjnw1gsPpMg0POWEqdRADKVJQQJ99CEAAAAAAAAAAAAAINFRAZMLB5Rj" placeholder="Azure ML Endpoint Key" autocomplete="off">
-                            <button type="button" class="btn-toggle-visibility" id="toggle-key-visibility">👁️</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
         <div class="dashboard-grid">
-            <!-- Left Side: Interactive Feature Controls -->
             <section class="glass-card input-section">
                 <div class="card-header">
                     <div class="header-title">
-                        <span class="header-icon">📝</span>
+                        <span class="header-icon">Edit</span>
                         <h2>Transaction Features</h2>
                     </div>
                     <div class="templates-wrapper">
                         <span class="template-label">Load Profile:</span>
-                        <button type="button" class="btn-template" data-profile="safe">✅ Safe</button>
-                        <button type="button" class="btn-template" data-profile="suspicious">⚠️ Suspicious</button>
-                        <button type="button" class="btn-template" data-profile="new-account">🆕 New Acc</button>
+                        <button type="button" class="btn-template" data-profile="safe">Safe</button>
+                        <button type="button" class="btn-template" data-profile="suspicious">Suspicious</button>
+                        <button type="button" class="btn-template" data-profile="new-account">New Acc</button>
                     </div>
                 </div>
 
@@ -145,13 +118,11 @@
                 </form>
             </section>
 
-            <!-- Right Side: Risk Visualization & Telemetry -->
             <div class="right-column">
-                <!-- Result Gauge Card -->
                 <section class="glass-card result-card" id="result-card">
                     <div class="card-header">
                         <div class="header-title">
-                            <span class="header-icon">📊</span>
+                            <span class="header-icon">Chart</span>
                             <h2>Risk Analysis Report</h2>
                         </div>
                         <span class="badge" id="result-badge">Standby</span>
@@ -168,7 +139,6 @@
                                 <span class="gauge-label">RISK RATING</span>
                             </div>
                         </div>
-
                         <div class="verdict-wrapper">
                             <h3 id="verdict-title">Ready for Analysis</h3>
                             <p id="verdict-description">Enter transaction features on the left and click "Analyze Risk Rating" to trigger the Azure ML fraud classification model.</p>
@@ -190,47 +160,12 @@
                         </div>
                     </div>
                 </section>
-
-                <!-- Technical Payload Inspector -->
-                <section class="glass-card inspector-card">
-                    <div class="inspector-tabs">
-                        <button class="tab-btn active" data-tab="json-payload">Request JSON</button>
-                        <button class="tab-btn" data-tab="json-response">Response Logs</button>
-                        <button class="tab-btn" data-tab="cli-commands">Developer CLI</button>
-                    </div>
-
-                    <div class="tab-content active" id="json-payload-tab">
-                        <pre><code class="language-json" id="payload-code-block">// Pending analysis...</code></pre>
-                        <button class="btn-copy-code" data-target="payload-code-block">Copy Payload</button>
-                    </div>
-
-                    <div class="tab-content" id="json-response-tab">
-                        <pre><code class="language-json" id="response-code-block">// Waiting for request invocation...</code></pre>
-                        <button class="btn-copy-code" data-target="response-code-block">Copy Logs</button>
-                    </div>
-
-                    <div class="tab-content" id="cli-commands-tab">
-                        <div class="cli-intro">
-                            <p>🔒 <strong>CORS Note:</strong> If your browser blocks direct fetch requests due to Azure ML CORS restrictions, execute this exact payload directly using curl or python in your terminal:</p>
-                        </div>
-                        <div class="cli-group">
-                            <span class="cli-label">Bash CURL Trigger</span>
-                            <pre><code class="language-bash" id="curl-code-block"># Enter payload inputs...</code></pre>
-                            <button class="btn-copy-code" data-target="curl-code-block">Copy Command</button>
-                        </div>
-                        <div class="cli-group">
-                            <span class="cli-label">Python Native Request</span>
-                            <pre><code class="language-python" id="python-code-block"># Enter payload inputs...</code></pre>
-                            <button class="btn-copy-code" data-target="python-code-block">Copy Code</button>
-                        </div>
-                    </div>
-                </section>
             </div>
         </div>
     </main>
 
     <footer class="app-footer">
-        <p>SentryFraud Management Suite • Secured with system-assigned identities, Model Data Collector (MDC) pipelines, & App Insights monitoring.</p>
+        <p>SentryFraud Management Suite • Secured with system-assigned identities, Model Data Collector (MDC) pipelines, &amp; App Insights monitoring.</p>
     </footer>
 
     <script src="app.js"></script>

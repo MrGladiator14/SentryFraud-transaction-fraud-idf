@@ -1,0 +1,131 @@
+# Model Deployment Pipeline (Azure ML)
+# This pipeline validates the fraud‑classification model locally and
+# registers it with Azure Machine Learning, creating/updating an online endpoint.
+
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+
+  azureServiceConnection: 'AzureServiceConnection'  # Azure RM service connection name
+  mlWorkspace: 'ML1'
+  resourceGroup: 'IITGN-4'
+  workspaceName: 'ML1'
+  endpointName: 'ml1-fvzcm'
+  appServiceResourceGroup: 'IITGN-4'
+  deploymentName: 'fraud-id-v2'
+
+stages:
+  # ── Stage 1 – Local validation ────────────────────────────────────────
+  - stage: TestAndValidate
+    displayName: 'Local Validation Stage'
+    jobs:
+      - job: TestLocally
+        displayName: 'Test Model Load and Score locally'
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: '3.10'
+            displayName: 'Use Python 3.10'
+
+          - script: |
+              python -m pip install --upgrade pip
+              python -m venv .venv
+              . .venv/bin/activate
+              pip install scikit-learn==1.5.1 pandas joblib xgboost==1.5.2 azureml-automl-runtime azureml-core 'setuptools<70'
+            displayName: 'Create Virtualenv and Install Dependencies'
+
+          - script: |
+              . .venv/bin/activate
+              python src/local_test.py
+            displayName: 'Run Local Validation Tests'
+
+  # ── Stage 2 – Azure ML model deployment ───────────────────────────────────
+  - stage: DeployToAzureML
+    displayName: 'Deploy to Azure ML Stage'
+    dependsOn: TestAndValidate
+    condition: succeeded()
+    jobs:
+      - job: DeployOnlineEndpoint
+        displayName: 'Deploy Model to Online Endpoint'
+        steps:
+          # 1️⃣ Install Azure CLI ML extension
+          - task: AzureCLI@2
+            displayName: 'Install Azure ML Extension'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                az extension add -n ml -y
+
+          # 2️⃣ Register model version
+          - task: AzureCLI@2
+            displayName: 'Register Model Version 2'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                az ml model create --file model.yml -g $(resourceGroup) -w $(workspaceName)
+
+          # 3️⃣ Register custom environment
+          - task: AzureCLI@2
+            displayName: 'Register Custom Environment Version 2'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                az ml environment create --file environment.yml -g $(resourceGroup) -w $(workspaceName)
+
+          # 4️⃣ Create or update managed online deployment
+          - task: AzureCLI@2
+            displayName: 'Create or Update Managed Online Deployment'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                if az ml online-deployment show --name $(deploymentName) --endpoint-name $(endpointName) -g $(resourceGroup) -w $(workspaceName) >/dev/null 2>&1; then
+                  echo "Deployment already exists. Updating..."
+                  az ml online-deployment update --file deployment.yml -g $(resourceGroup) -w $(workspaceName)
+                  az ml online-endpoint update --name $(endpointName) -g $(resourceGroup) -w $(workspaceName) --traffic "$(deploymentName)=100"
+                else
+                  echo "Creating new deployment..."
+                  az ml online-deployment create --file deployment.yml -g $(resourceGroup) -w $(workspaceName) --all-traffic
+                fi
+
+          # 5️⃣ Verify endpoint response
+          - task: AzureCLI@2
+            displayName: 'Verify and Test Endpoint'
+            inputs:
+              azureSubscription: '$(azureServiceConnection)'
+              scriptType: 'bash'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                cat <<EOF > sample_req.json
+                {
+                  "data": [
+                    {
+                      "Transaction_ID": "TXN_100000",
+                      "User_ID": "USR_1102",
+                      "Transaction_Amount": 40.1,
+                      "Transaction_Hour": 17,
+                      "Device_Type": "Mobile_App",
+                      "Location_Match": true,
+                      "Login_Attempts": 1,
+                      "Account_Age_Days": 26,
+                      "Merchant_Category": "Retail"
+                    }
+                  ]
+                }
+                EOF
+
+                echo "Scoring endpoint $(endpointName) with deployment $(deploymentName)..."
+                az ml online-endpoint invoke --name $(endpointName) --request-file sample_req.json -g $(resourceGroup) -w $(workspaceName)

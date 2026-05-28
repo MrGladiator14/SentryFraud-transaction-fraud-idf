@@ -1,8 +1,8 @@
 $schema: https://azuremlschemas.azureedge.net/latest/managedOnlineDeployment.schema.json
 name: fraud-id-v2
 endpoint_name: ml1-fvzcm
-model: azureml:fraud-identification:2
-environment: azureml:fraud-classification-env:2
+model: azureml:fraud-identification@latest
+environment: azureml:fraud-classification-env@latest
 code_configuration:
   code: ./src
   scoring_script: score.py

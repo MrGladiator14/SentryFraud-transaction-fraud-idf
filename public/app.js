@@ -1,13 +1,4 @@
-// SentryFraud JS Core Application Logic
-
 document.addEventListener("DOMContentLoaded", () => {
-    // 1. DOM Elements
-    const configToggle = document.getElementById("config-toggle");
-    const configSection = document.querySelector(".config-section");
-    const endpointUrlInput = document.getElementById("endpoint-url");
-    const endpointKeyInput = document.getElementById("endpoint-key");
-    const toggleKeyVisibilityBtn = document.getElementById("toggle-key-visibility");
-
     const form = document.getElementById("scoring-form");
     const transactionIdInput = document.getElementById("transaction-id");
     const userIdInput = document.getElementById("user-id");
@@ -29,15 +20,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const verdictDescription = document.getElementById("verdict-description");
     const telLatency = document.getElementById("tel-latency");
 
-    const tabButtons = document.querySelectorAll(".tab-btn");
-    const tabContents = document.querySelectorAll(".tab-content");
-    const payloadCodeBlock = document.getElementById("payload-code-block");
-    const responseCodeBlock = document.getElementById("response-code-block");
-    const curlCodeBlock = document.getElementById("curl-code-block");
-    const pythonCodeBlock = document.getElementById("python-code-block");
-    const copyBtns = document.querySelectorAll(".btn-copy-code");
-
-    // 2. Predefined Profile Templates
     const profiles = {
         safe: {
             transactionId: "TXN_809121",
@@ -74,49 +56,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     };
 
-    // 3. Toggle Endpoint Config Card
-    configToggle.addEventListener("click", () => {
-        configSection.classList.toggle("collapsed");
-    });
-
-    // Toggle Key Visibility
-    toggleKeyVisibilityBtn.addEventListener("click", () => {
-        const type = endpointKeyInput.getAttribute("type") === "password" ? "text" : "password";
-        endpointKeyInput.setAttribute("type", type);
-        toggleKeyVisibilityBtn.textContent = type === "password" ? "👁️" : "🙈";
-    });
-
-    // 4. Tab Layout Handler
-    tabButtons.forEach(btn => {
-        btn.addEventListener("click", () => {
-            tabButtons.forEach(b => b.classList.remove("active"));
-            tabContents.forEach(c => c.classList.remove("active"));
-
-            btn.classList.add("active");
-            const tabId = btn.getAttribute("data-tab") + "-tab";
-            document.getElementById(tabId).classList.add("active");
-        });
-    });
-
-    // 5. Code Copy Manager
-    copyBtns.forEach(btn => {
-        btn.addEventListener("click", () => {
-            const targetId = btn.getAttribute("data-target");
-            const codeBlock = document.getElementById(targetId);
-            const originalText = btn.textContent;
-
-            navigator.clipboard.writeText(codeBlock.innerText).then(() => {
-                btn.textContent = "Copied! ✓";
-                btn.style.background = "#10b981";
-                setTimeout(() => {
-                    btn.textContent = originalText;
-                    btn.style.background = "";
-                }, 2000);
-            });
-        });
-    });
-
-    // 6. Template Loader
     document.querySelectorAll(".btn-template").forEach(btn => {
         btn.addEventListener("click", () => {
             const profileName = btn.getAttribute("data-profile");
@@ -133,10 +72,6 @@ document.addEventListener("DOMContentLoaded", () => {
             loginAttemptsInput.value = data.loginAttempts;
             locationMatchCheckbox.checked = data.locationMatch;
 
-            // Trigger code block updates
-            updateDeveloperCodeInspectors();
-
-            // Add simple highlight animation
             const inputCard = document.querySelector(".input-section");
             inputCard.style.boxShadow = "0 0 25px rgba(99, 102, 241, 0.4)";
             setTimeout(() => {
@@ -145,7 +80,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // 7. Dynamic Developer Payload Generator
     function getFormValues() {
         return {
             Transaction_ID: transactionIdInput.value,
@@ -160,55 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
         };
     }
 
-    function updateDeveloperCodeInspectors() {
-        const values = getFormValues();
-        const fullPayload = { data: [values] };
-
-        // Serialized JSON
-        payloadCodeBlock.textContent = JSON.stringify(fullPayload, null, 2);
-
-        // Raw CLI Curl Command
-        const endpointUrl = endpointUrlInput.value.trim();
-        const endpointKey = endpointKeyInput.value.trim();
-        curlCodeBlock.textContent = `curl -X POST "${endpointUrl}" \\
-  -H "Content-Type: application/json" \\
-  -H "Authorization: Bearer ${endpointKey}" \\
-  -d '${JSON.stringify(fullPayload)}'`;
-
-        // Raw CLI Python Command
-        pythonCodeBlock.textContent = `import urllib.request
-import json
-
-url = "${endpointUrl}"
-api_key = "${endpointKey}"
-headers = {
-    "Content-Type": "application/json",
-    "Authorization": f"Bearer {api_key}"
-}
-
-payload = ${JSON.stringify(fullPayload, null, 4)}
-
-req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-try:
-    with urllib.request.urlopen(req) as response:
-        print("Status Code:", response.status)
-        print("Response:", response.read().decode("utf-8"))
-except Exception as e:
-    print("Error invoking model:", e)`;
-    }
-
-    // Bind event listeners to input elements to auto-update developer tab
-    const inputs = [
-        transactionIdInput, userIdInput, deviceTypeSelect, accountAgeInput,
-        transactionAmountInput, transactionHourInput, merchantCategorySelect,
-        loginAttemptsInput, locationMatchCheckbox, endpointUrlInput, endpointKeyInput
-    ];
-    inputs.forEach(el => el.addEventListener("input", updateDeveloperCodeInspectors));
-    inputs.forEach(el => el.addEventListener("change", updateDeveloperCodeInspectors));
-
-    // 8. Gauge Visualization Animation
     function animateGauge(percentage, color) {
-        // SVG circle perimeter is 2 * PI * r = 2 * 3.14159 * 40 ≈ 251.2
         const perimeter = 251.2;
         const offset = perimeter - (percentage / 100) * perimeter;
         gaugeFill.style.strokeDashoffset = offset;
@@ -216,31 +102,40 @@ except Exception as e:
         riskScoreVal.style.color = color;
     }
 
-    // Reset gauge to standby
     function resetGauge() {
         gaugeFill.style.strokeDashoffset = 251.2;
         riskScoreVal.textContent = "--";
         riskScoreVal.style.color = "";
     }
 
-    // Initialize display code on load
-    updateDeveloperCodeInspectors();
     resetGauge();
+    const htmlEl = document.documentElement;
+    const themeToggle = document.getElementById('theme-toggle');
+    const savedTheme = localStorage.getItem('theme');
+    console.log('Theme toggle script initialized');
+    console.log('Saved theme:', savedTheme);
+    if (savedTheme === 'light') {
+        htmlEl.classList.add('light-mode');
+        if (themeToggle) themeToggle.checked = true;
+        console.log('Applied light mode from saved preference');
+    }
+    if (themeToggle) {
+        themeToggle.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                htmlEl.classList.add('light-mode');
+                localStorage.setItem('theme', 'light');
+                console.log('User toggled to light mode');
+            } else {
+                htmlEl.classList.remove('light-mode');
+                localStorage.setItem('theme', 'dark');
+                console.log('User toggled to dark mode');
+            }
+        });
+    }
 
-    // 9. Form Submission - Run Prediction Call
     form.addEventListener("submit", async (e) => {
         e.preventDefault();
 
-        const endpointUrl = endpointUrlInput.value.trim();
-        const endpointKey = endpointKeyInput.value.trim();
-
-        if (!endpointUrl) {
-            alert("Please specify a valid Azure ML Endpoint URI in the settings tab.");
-            configSection.classList.remove("collapsed");
-            return;
-        }
-
-        // Set Loading State
         btnSubmitScoring.disabled = true;
         submitSpinner.style.display = "inline-block";
         resultBadge.className = "badge";
@@ -256,11 +151,10 @@ except Exception as e:
         const startTime = performance.now();
 
         try {
-            const response = await fetch(endpointUrl, {
+            const response = await fetch("/api/score", {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${endpointKey}`
+                    "Content-Type": "application/json"
                 },
                 body: JSON.stringify(payload)
             });
@@ -269,13 +163,12 @@ except Exception as e:
             telLatency.textContent = `${duration} ms`;
 
             if (!response.ok) {
-                throw new Error(`Inference returned HTTP Error ${response.status}: ${response.statusText}`);
+                const errText = await response.text();
+                throw new Error(`Inference returned HTTP Error ${response.status}: ${errText}`);
             }
 
             const rawResult = await response.json();
-            responseCodeBlock.textContent = JSON.stringify(rawResult, null, 2);
 
-            // Azure online endpoint results can be nested strings or clean objects
             let parsedData = rawResult;
             if (typeof rawResult === "string") {
                 parsedData = jsonParseSafe(rawResult);
@@ -293,20 +186,12 @@ except Exception as e:
             telLatency.textContent = `${duration} ms`;
 
             console.error("Scoring Error:", err);
-            
-            // Format Error Details
-            responseCodeBlock.textContent = JSON.stringify({
-                error: err.message,
-                note: "If this is a CORS / Network Error, this is common when triggering Azure ML from a local web browser page. Use the 'Developer CLI' tab to copy and execute the command directly in your terminal."
-            }, null, 2);
 
             resultBadge.textContent = "Error";
             resultBadge.className = "badge badge-risky";
             resultCard.className = "glass-card result-card risky-alert";
-            verdictTitle.textContent = "CORS / Connection Blocked";
-            verdictDescription.innerHTML = `Unable to connect to the scoring endpoint directly from the browser. <br><br>
-                <strong>Why?</strong> Azure ML endpoints restrict browser access by default (CORS). <br><br>
-                <strong>Solution:</strong> Open the <strong>Developer CLI</strong> tab next to Request JSON, copy the <strong>Bash CURL</strong> or <strong>Python</strong> snippet, and run it in your terminal for immediate verification!`;
+            verdictTitle.textContent = "Analysis Failed";
+            verdictDescription.innerHTML = `An error occurred while connecting to the backend:<br><br><strong>${err.message}</strong>`;
             
             animateGauge(100, "#ef4444");
             riskScoreVal.textContent = "ERR";
@@ -316,7 +201,6 @@ except Exception as e:
         }
     });
 
-    // Helper to safely parse double nested json
     function jsonParseSafe(str) {
         try {
             return JSON.parse(str);
@@ -325,7 +209,6 @@ except Exception as e:
         }
     }
 
-    // Helper to update Verdict interface based on predicted label
     function updateVerdictUI(verdict, inputs) {
         if (verdict === "risky") {
             resultBadge.textContent = "High Risk";

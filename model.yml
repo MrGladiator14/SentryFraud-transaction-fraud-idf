@@ -1,6 +1,5 @@
 $schema: https://azuremlschemas.azureedge.net/latest/model.schema.json
 name: fraud-identification
-version: 2
 path: ./fraud-classification_
 type: custom_model
 description: "AutoML-trained fraud classification model version 2."
